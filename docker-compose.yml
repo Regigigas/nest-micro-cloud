@@ -1,0 +1,74 @@
+name: nest-micro-cloud
+
+x-common-environment: &common-environment
+  NODE_ENV: production
+  LOG_LEVEL: ${LOG_LEVEL:-info}
+  REDIS_HOST: redis
+  REDIS_PORT: 6379
+  RABBITMQ_URL: amqp://nest_micro_cloud:${RABBITMQ_PASSWORD:-nest_micro_cloud}@rabbitmq:5672
+  RABBITMQ_EXCHANGE: nest.micro.events
+  JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be set}
+  JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?JWT_REFRESH_SECRET must be set}
+
+services:
+  gateway:
+    image: nest-micro-cloud/gateway:${GATEWAY_VERSION:-0.1.0}
+    build:
+      context: .
+      dockerfile: docker/gateway.Dockerfile
+    restart: unless-stopped
+    environment:
+      <<: *common-environment
+      SERVICE_NAME: gateway
+      PORT: 3000
+      AUTH_SERVICE_URL: http://auth-service:3001
+      USER_SERVICE_URL: http://user-service:3002
+      EXAMPLE_SERVICE_URL: http://example-service:3003
+      THROTTLE_TTL_MS: ${THROTTLE_TTL_MS:-60000}
+      THROTTLE_LIMIT: ${THROTTLE_LIMIT:-100}
+    ports:
+      - '${GATEWAY_PORT:-3000}:3000'
+    networks: [micro-cloud]
+
+  auth-service:
+    image: nest-micro-cloud/auth-service:${AUTH_SERVICE_VERSION:-0.1.0}
+    build:
+      context: .
+      dockerfile: docker/auth-service.Dockerfile
+    restart: unless-stopped
+    environment:
+      <<: *common-environment
+      SERVICE_NAME: auth-service
+      PORT: 3001
+      USER_SERVICE_URL: http://user-service:3002
+    networks: [micro-cloud]
+
+  user-service:
+    image: nest-micro-cloud/user-service:${USER_SERVICE_VERSION:-0.1.0}
+    build:
+      context: .
+      dockerfile: docker/user-service.Dockerfile
+    restart: unless-stopped
+    environment:
+      <<: *common-environment
+      SERVICE_NAME: user-service
+      PORT: 3002
+      DATABASE_URL: mysql://nest_micro_cloud:${MYSQL_PASSWORD:-nest_micro_cloud}@mysql:3306/user_service
+    networks: [micro-cloud]
+
+  example-service:
+    image: nest-micro-cloud/example-service:${EXAMPLE_SERVICE_VERSION:-0.1.0}
+    build:
+      context: .
+      dockerfile: docker/example-service.Dockerfile
+    restart: unless-stopped
+    environment:
+      <<: *common-environment
+      SERVICE_NAME: example-service
+      PORT: 3003
+    networks: [micro-cloud]
+
+networks:
+  micro-cloud:
+    name: nest-micro-cloud
+    driver: bridge

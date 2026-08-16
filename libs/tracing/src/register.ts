@@ -1,0 +1,20 @@
+import { getNodeAutoInstrumentations } from '@opentelemetry/auto-instrumentations-node';
+import { OTLPTraceExporter } from '@opentelemetry/exporter-trace-otlp-http';
+import { NodeSDK } from '@opentelemetry/sdk-node';
+
+const isEnabled = process.env.OTEL_ENABLED === 'true';
+
+if (isEnabled) {
+  const sdk = new NodeSDK({
+    serviceName: process.env.SERVICE_NAME ?? 'nest-micro-cloud-service',
+    traceExporter: new OTLPTraceExporter({
+      url: process.env.OTEL_EXPORTER_OTLP_ENDPOINT ?? 'http://localhost:4318/v1/traces',
+    }),
+    instrumentations: [getNodeAutoInstrumentations()],
+  });
+
+  sdk.start();
+  process.once('SIGTERM', () => {
+    void sdk.shutdown();
+  });
+}

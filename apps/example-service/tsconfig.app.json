@@ -1,0 +1,5 @@
+{
+  "extends": "../../tsconfig.build.json",
+  "compilerOptions": { "outDir": "../../dist/apps/example-service" },
+  "include": ["src/**/*.ts", "../../libs/**/*.ts", "../../generated/**/*.ts"]
+}
